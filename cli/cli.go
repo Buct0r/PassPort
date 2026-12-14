@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const version = "1.0.0" //TODO: UPDATE EVERY TIME A CHANGE IS MADE TO THE CLI
+var version = "1.0.1"
 
 func main() {
 

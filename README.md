@@ -33,9 +33,18 @@ The easiest way to install PassPort on Windows is using the Windows Package Mana
 winget install Buct0r.PassPort
 ```
 
+#### Using the Windows installers
+
+The v1.0.1 release includes two Inno Setup installers:
+
+- `PassPort-GUI-CLI-setup.exe` — installs both `passport.exe` and `passport-cli.exe`
+- `PassPort-CLI-only-setup.exe` — installs only `passport-cli.exe`
+
+Run the installer you want and follow the prompts. Both installers can add PassPort to `PATH`; the GUI installer can also create desktop and Start Menu shortcuts. Keeping `passport-cli.exe` next to `passport.exe` lets you use `passport --cli`.
+
 #### Manual Installation
 
-1. Download the latest release from the GitHub repository
+1. Download the `v1.0.1` release from the GitHub repository
 2. Extract the executable to a folder of your choice
 3. (Optional) Add the folder to your PATH environment variable for easy command-line access
 
@@ -96,6 +105,61 @@ sudo apt install -f      # install dependencies
 # Fedora/RHEL
 sudo rpm -i passport-*.rpm
 ```
+
+#### Using Nix / NixOS
+
+The repository includes a flake with two packages:
+
+- `passport` — GUI plus CLI (`passport-cli` is installed alongside `passport`, so `passport --cli` works)
+- `passport-cli` — CLI only, without OpenGL/X11 dependencies
+
+With flakes enabled, run either package without installing it:
+
+```bash
+nix run github:Buct0r/PassPort#passport
+nix run github:Buct0r/PassPort#passport-cli
+```
+
+Install into your current Nix profile:
+
+```bash
+nix profile install github:Buct0r/PassPort#passport
+# or CLI only
+nix profile install github:Buct0r/PassPort#passport-cli
+```
+
+On NixOS, add the flake input and package to your system configuration:
+
+```nix
+{
+  inputs.passport.url = "github:Buct0r/PassPort";
+
+  outputs = { self, nixpkgs, passport }:
+    let
+      system = "x86_64-linux";
+    in {
+      nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [
+          ({ pkgs, ... }: {
+            environment.systemPackages = [
+              passport.packages.${system}.passport
+              passport.packages.${system}.passport-cli
+            ];
+          })
+        ];
+      };
+    };
+}
+```
+
+Then rebuild:
+
+```bash
+sudo nixos-rebuild switch --flake .#my-host
+```
+
+PassPort writes `config.json`, `master.key`, and `SECRET` under `~/.config/passport/` when no existing config is found, so the Nix store stays read-only.
 
 #### Building from Source
 
@@ -335,6 +399,6 @@ PassPort is provided as-is. While security has been prioritized, users should re
 
 ---
 
-**Version**: 1.0.0
-**Last Updated**: November 2026  
+**Version**: 1.0.1
+**Last Updated**: December 2026  
 **Maintainer**: Buct0r

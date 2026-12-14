@@ -22,9 +22,22 @@ import (
 	sharedtheme "github.com/Buct0r/PassPort/internal/theme"
 )
 
-const version = "1.0.0" // TODO: keep in sync with cli/cli.go
+var version = "1.0.1"
 
 var guiLimiter = NewRateLimiter(5, 60*time.Second) // Allow 5 attempts per minute for GUI
+
+type escapeEntry struct {
+	*widget.Entry
+	close func()
+}
+
+func (e *escapeEntry) TypedKey(event *fyne.KeyEvent) {
+	if event.Name == fyne.KeyEscape {
+		e.close()
+		return
+	}
+	e.Entry.TypedKey(event)
+}
 
 func authWindow(a fyne.App, onComplete func(bool)) {
 	w := a.NewWindow("PassPort: Authentication")
@@ -545,9 +558,53 @@ func revealPasswordGUI(pwd Password, w fyne.Window, a fyne.App, start *time.Time
 	showPasswordModal(pwd, w, a)
 }
 
+func onCanvasEscape(c fyne.Canvas, close func()) func() {
+	previous := c.OnTypedKey()
+	c.SetOnTypedKey(func(event *fyne.KeyEvent) {
+		if event.Name == fyne.KeyEscape {
+			close()
+			return
+		}
+		if previous != nil {
+			previous(event)
+		}
+	})
+	return func() {
+		c.SetOnTypedKey(previous)
+	}
+}
+
 func showPasswordModal(pwd Password, w fyne.Window, a fyne.App) {
 	passwordBytes := []byte(pwd.Password)
 	var modal *widget.PopUp
+
+	canvas := w.Canvas()
+	previousKeyHandler := canvas.OnTypedKey()
+	closed := false
+
+	var closeModal func()
+	closeModal = func() {
+		if closed {
+			return
+		}
+		closed = true
+		modal.Hide()
+		zeroBytes(passwordBytes)
+		a.Clipboard().SetContent("")
+		canvas.SetOnTypedKey(previousKeyHandler)
+	}
+
+	canvas.SetOnTypedKey(func(event *fyne.KeyEvent) {
+		if event.Name == fyne.KeyEscape {
+			closeModal()
+			return
+		}
+		if previousKeyHandler != nil {
+			previousKeyHandler(event)
+		}
+	})
+
+	closeButton := widget.NewButton("Close", closeModal)
 
 	passwordLabel := widget.NewLabel(pwd.Password)
 	passwordLabel.TextStyle = fyne.TextStyle{Monospace: true}
@@ -559,16 +616,11 @@ func showPasswordModal(pwd Password, w fyne.Window, a fyne.App) {
 
 	esc := &desktop.CustomShortcut{KeyName: fyne.KeyEscape}
 
-	closeButton := widget.NewButton("Close", func() {
-		modal.Hide()
-		zeroBytes(passwordBytes)
-		a.Clipboard().SetContent("")
-	})
-
 	w.Canvas().AddShortcut(esc, func(fyne.Shortcut) {
 		modal.Hide()
 		zeroBytes(passwordBytes)
 		a.Clipboard().SetContent("")
+		w.Canvas().RemoveShortcut(esc)
 	})
 
 	content := container.NewVBox(
@@ -585,6 +637,7 @@ func showPasswordModal(pwd Password, w fyne.Window, a fyne.App) {
 			modal.Hide()
 			zeroBytes(passwordBytes)
 			a.Clipboard().SetContent("")
+			w.Canvas().RemoveShortcut(esc)
 		})
 	})
 }
