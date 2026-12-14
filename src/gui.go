@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -21,7 +22,7 @@ import (
 	sharedtheme "github.com/Buct0r/PassPort/internal/theme"
 )
 
-const version = "1.0.0" //TODO: keep in sync with cli/cli.go
+const version = "1.0.0" // TODO: keep in sync with cli/cli.go
 
 var guiLimiter = NewRateLimiter(5, 60*time.Second) // Allow 5 attempts per minute for GUI
 
@@ -218,7 +219,6 @@ func filterPasswords(passwords []Password, term string) []Password {
 }
 
 func runFyneGUI() {
-
 	start := time.Now()
 
 	cfg := sharedtheme.LoadConfig()
@@ -557,7 +557,15 @@ func showPasswordModal(pwd Password, w fyne.Window, a fyne.App) {
 		a.Clipboard().SetContent(pwd.Password)
 	})
 
+	esc := &desktop.CustomShortcut{KeyName: fyne.KeyEscape}
+
 	closeButton := widget.NewButton("Close", func() {
+		modal.Hide()
+		zeroBytes(passwordBytes)
+		a.Clipboard().SetContent("")
+	})
+
+	w.Canvas().AddShortcut(esc, func(fyne.Shortcut) {
 		modal.Hide()
 		zeroBytes(passwordBytes)
 		a.Clipboard().SetContent("")
@@ -582,7 +590,6 @@ func showPasswordModal(pwd Password, w fyne.Window, a fyne.App) {
 }
 
 func deletePasswordGUI(passwords []Password, w fyne.Window, service string, onDelete func(), a fyne.App, start *time.Time) error {
-
 	if time.Since(*start) > 15*time.Minute {
 		dialog.ShowInformation("Session Expired", "Your session has expired due to inactivity. Please re-authenticate to continue.", w)
 		authWindow(a, func(authenticated bool) {
@@ -621,7 +628,6 @@ func deletePasswordGUI(passwords []Password, w fyne.Window, service string, onDe
 		"Confirm Deletion",
 		fmt.Sprintf("Are you sure you want to delete the password for '%s'?", service),
 		func(confirmed bool) {
-
 			if time.Since(*start) > 15*time.Minute {
 				dialog.ShowError(fmt.Errorf("session expired"), w)
 				w.Close()
@@ -639,7 +645,7 @@ func deletePasswordGUI(passwords []Password, w fyne.Window, service string, onDe
 					dialog.ShowError(err, w)
 					return
 				}
-				err = os.WriteFile(filename, []byte(text), 0600)
+				err = os.WriteFile(filename, []byte(text), 0o600)
 				if err != nil {
 					dialog.ShowError(err, w)
 					return
@@ -691,7 +697,6 @@ func editPasswordGUI(passwords []Password, w fyne.Window, service string, onEdit
 	passwordEntry.SetText(passwordToEdit.Password)
 
 	saveButton := widget.NewButton("Save", func() {
-
 		if time.Since(*start) > 15*time.Minute {
 			dialog.ShowError(fmt.Errorf("session expired"), w)
 			w.Close()
@@ -733,7 +738,7 @@ func editPasswordGUI(passwords []Password, w fyne.Window, service string, onEdit
 			dialog.ShowError(err, w)
 			return
 		}
-		err = os.WriteFile(filename, []byte(text), 0600)
+		err = os.WriteFile(filename, []byte(text), 0o600)
 		if err != nil {
 			dialog.ShowError(err, w)
 			return
@@ -791,7 +796,6 @@ func addPasswordGUI(passwords []Password, w fyne.Window, onAdd func(), a fyne.Ap
 	date := time.Now().Format("2006-01-02 15:04:05")
 
 	saveButton := widget.NewButton("Save", func() {
-
 		if time.Since(*start) > 15*time.Minute {
 			dialog.ShowError(fmt.Errorf("session expired"), w)
 			w.Close()
@@ -829,7 +833,7 @@ func addPasswordGUI(passwords []Password, w fyne.Window, onAdd func(), a fyne.Ap
 			dialog.ShowError(err, w)
 			return
 		}
-		err = os.WriteFile(filename, []byte(text), 0600)
+		err = os.WriteFile(filename, []byte(text), 0o600)
 		if err != nil {
 			dialog.ShowError(err, w)
 			return
@@ -864,7 +868,6 @@ func addPasswordGUI(passwords []Password, w fyne.Window, onAdd func(), a fyne.Ap
 }
 
 func setupMasterPasswordGUI(password string, confirmation string) error {
-
 	passwordN := bytes.TrimSpace([]byte(password))
 	confirmationN := bytes.TrimSpace([]byte(confirmation))
 	if len(passwordN) < 12 {
@@ -889,12 +892,10 @@ func setupMasterPasswordGUI(password string, confirmation string) error {
 		return fmt.Errorf("Failed to determine master password path: %v", err)
 	}
 
-	return os.WriteFile(path, []byte(hashedPassword), 0600)
-
+	return os.WriteFile(path, []byte(hashedPassword), 0o600)
 }
 
 func editMasterPasswordGUI(w fyne.Window, onComplete func(bool), a fyne.App, start *time.Time) error {
-
 	if time.Since(*start) > 15*time.Minute {
 		dialog.ShowInformation("Session Expired", "Your session has expired due to inactivity. Please re-authenticate to continue.", w)
 		authWindow(a, func(authenticated bool) {
@@ -944,7 +945,7 @@ func editMasterPasswordGUI(w fyne.Window, onComplete func(bool), a fyne.App, sta
 
 			//filename = rand.Text()
 
-			err = os.WriteFile(path, []byte(hashedPassword), 0600)
+			err = os.WriteFile(path, []byte(hashedPassword), 0o600)
 			if err != nil {
 				dialog.ShowInformation("Error", "Failed to write master password", w)
 				return
@@ -989,7 +990,6 @@ func editMasterPasswordGUI(w fyne.Window, onComplete func(bool), a fyne.App, sta
 		}
 
 		saveButton := widget.NewButton("Save", func() {
-
 			newPassword := bytes.TrimSpace([]byte(passwordEntry.Text))
 			confirmation := bytes.TrimSpace([]byte(confirmationEntry.Text))
 			if len(newPassword) == 0 || len(confirmation) == 0 || len(newPassword) < 12 {
@@ -1027,17 +1027,17 @@ func editMasterPasswordGUI(w fyne.Window, onComplete func(bool), a fyne.App, sta
 			backupKeyPath := filepath.Join(dataDir, "master.key.backup."+timestamp)
 			backupSecretPath := filepath.Join(dataDir, "secret.backup."+timestamp)
 
-			os.WriteFile(backupKeyPath, oldKeyData, 0600)
-			os.WriteFile(backupSecretPath, oldSecretData, 0600)
+			os.WriteFile(backupKeyPath, oldKeyData, 0o600)
+			os.WriteFile(backupSecretPath, oldSecretData, 0o600)
 
 			restoreFromBackup := func() {
-				os.WriteFile(path, oldKeyData, 0600)
-				os.WriteFile(filename, oldSecretData, 0600)
+				os.WriteFile(path, oldKeyData, 0o600)
+				os.WriteFile(filename, oldSecretData, 0o600)
 				os.Remove(backupKeyPath)
 				os.Remove(backupSecretPath)
 			}
 
-			err = os.WriteFile(path, []byte(hashedPassword), 0600)
+			err = os.WriteFile(path, []byte(hashedPassword), 0o600)
 			if err != nil {
 				dialog.ShowInformation("Error", "Failed to write master password", w)
 				os.Remove(backupKeyPath)
@@ -1060,7 +1060,7 @@ func editMasterPasswordGUI(w fyne.Window, onComplete func(bool), a fyne.App, sta
 			}
 
 			tmpSecret := filename + ".tmp"
-			err = os.WriteFile(tmpSecret, []byte(encText), 0600)
+			err = os.WriteFile(tmpSecret, []byte(encText), 0o600)
 			if err != nil {
 				restoreFromBackup()
 				os.Remove(tmpSecret)
