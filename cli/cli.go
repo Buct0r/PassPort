@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-var version = "1.0.1"
+var version = "1.0.2"
 
 func main() {
 

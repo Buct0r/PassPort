@@ -22,7 +22,7 @@ import (
 	sharedtheme "github.com/Buct0r/PassPort/internal/theme"
 )
 
-var version = "1.0.1"
+var version = "1.0.2"
 
 var guiLimiter = NewRateLimiter(5, 60*time.Second) // Allow 5 attempts per minute for GUI
 

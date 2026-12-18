@@ -35,7 +35,7 @@ winget install Buct0r.PassPort
 
 #### Using the Windows installers
 
-The v1.0.1 release includes two Inno Setup installers:
+The v1.0.2 release includes two Inno Setup installers:
 
 - `PassPort-GUI-CLI-setup.exe` — installs both `passport.exe` and `passport-cli.exe`
 - `PassPort-CLI-only-setup.exe` — installs only `passport-cli.exe`
@@ -44,7 +44,7 @@ Run the installer you want and follow the prompts. Both installers can add PassP
 
 #### Manual Installation
 
-1. Download the `v1.0.1` release from the GitHub repository
+1. Download the `v1.0.2` release from the GitHub repository
 2. Extract the executable to a folder of your choice
 3. (Optional) Add the folder to your PATH environment variable for easy command-line access
 
@@ -399,6 +399,6 @@ PassPort is provided as-is. While security has been prioritized, users should re
 
 ---
 
-**Version**: 1.0.1
+**Version**: 1.0.2
 **Last Updated**: December 2026  
 **Maintainer**: Buct0r
